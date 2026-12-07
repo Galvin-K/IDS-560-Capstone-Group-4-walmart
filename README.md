@@ -28,6 +28,9 @@ Forecasting store-level demand on public Walmart M5 data and explaining the resu
 | **Headline result** | 7-day WAPE of **71.6%** vs. **74.6%** for a recent-mean baseline on the January to May 2016 holdout |
 | **Explanations** | Date-filtered retrieval over about 7,333 passages from 4,796 public documents, with Gemini writing the explanation |
 | **Live demo** | [ids-560-capstone-group-4-walmart.streamlit.app](https://ids-560-capstone-group-4-walmart.streamlit.app/) |
+ | **Research Paper** | Our research paper documents the Walmart M5 capstone project, including demand forecasting, inventory planning, and AI-assisted decision support | 
+
+**[📄 Read the Full Research Paper (PDF)](docs/Walmart_M5_Research_Paper.pdf)**
 
 ## Contents
 
