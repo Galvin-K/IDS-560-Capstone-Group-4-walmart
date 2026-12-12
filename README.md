@@ -423,7 +423,7 @@ This needs experiments, such as treating known products as new and comparing gro
 | Keta Patel | Ketapatel444@gmail.com |
 | Hao (Galvin) Kao | galvin7k@gmail.com |
 | Tyler Yuen | tcyuen2@gmail.com |
-| Fan Mengxi | chicagoraginafan@gmail.com |
+| Mengxi Fan  | chicagoraginafan@gmail.com |
 | Mengyi Wang | carmenwang19@gmail.com |
 
 **Sponsor:** Walmart  
