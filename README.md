@@ -18,6 +18,18 @@ Forecasting store-level demand on public Walmart M5 data and explaining the resu
 
 ---
 
+## Team and Contact Information
+
+| Name | Personal Email |
+|---|---|
+| Keta Patel | Ketapatel444@gmail.com |
+| Hao (Galvin) Kao | galvin7k@gmail.com |
+| Tyler Yuen | tcyuen2@gmail.com |
+| Fan Mengxi | chicagoraginafan@gmail.com |
+| Mengyi Wang | carmenwang19@gmail.com |
+
+**Sponsor:** Walmart  |  **Faculty Advisor:** Prof. Fatemeh Sarayloo
+
 ## At a glance
 
 | | |
@@ -30,7 +42,7 @@ Forecasting store-level demand on public Walmart M5 data and explaining the resu
 | **Live demo** | [ids-560-capstone-group-4-walmart.streamlit.app](https://ids-560-capstone-group-4-walmart.streamlit.app/) |
  | **Research Paper** | Our research paper documents the Walmart M5 capstone project, including demand forecasting, inventory planning, and AI-assisted decision support | 
 
-**[📄 Read the Full Research Paper (PDF)](docs/Walmart_M5_Research_Paper.pdf)**
+**[Research paper (Word copy)](Docs/Walmart_M5_Research_Paper.docx)** — the final PDF is submitted separately.
 
 ## Contents
 
@@ -46,7 +58,6 @@ Forecasting store-level demand on public Walmart M5 data and explaining the resu
 10. [Repository structure](#10-repository-structure)
 11. [Limitations](#11-limitations)
 12. [Roadmap](#12-roadmap)
-13. [Team](#13-team)
 
 ---
 
@@ -343,32 +354,168 @@ The app reads forecasts from the checked-in CSV and does not retrain LightGBM on
 
 ## 10. Repository structure
 
-```text
-.
-├── app.py                       # Streamlit UI and page logic
-├── analysis_scope.py            # Question-scope routing and aggregate summaries
-├── inventory_bridge.py          # Uploaded inventory and fallback calculations
-├── inventory_engine.py          # Inventory calculations
-├── rag_backend.py               # Historical evidence retrieval used by the app
-├── rag_common.py                # Shared RAG helpers
-├── precompute_v4_inventory.py   # Inventory pre-computation (v4)
-├── v4_policy_bridge.py          # Inventory policy bridge (v4)
-├── v4_verify.py                 # Verification checks (v4)
-├── export_m5_prices.py          # Price export from M5
-├── dashboard_forecasts.csv      # Precomputed 7-day demo forecasts
-├── requirements.txt             # Runtime Python dependencies
-├── Components/                  # Dashboard UI components
-├── forecasting/                 # Forecast notebooks and modeling work
-├── RAG/                         # RAG development and evidence artifacts
-├── evaluation/                  # Evaluation work
-├── test/                        # Tests
-├── M5/datasets/                 # Historical M5 data (Git LFS)
-├── Assets/                      # Images and logos
-├── .streamlit/                  # Streamlit configuration
-└── .devcontainer/               # Dev Container configuration
-```
+Complete file inventory of the submitted archive.
 
-Keep `app.py` at the repository root. The Streamlit app expects it there, along with the relative data paths.
+### .devcontainer
+
+| File | Contents |
+|---|---|
+| `devcontainer.json` | Development container configuration |
+
+### Repository root
+
+| File | Contents |
+|---|---|
+| `.gitattributes` | Git attributes and LFS tracking rules |
+| `.gitignore` | Git exclusion rules |
+| `README.md` | Project documentation and submission contacts |
+| `analysis_scope.py` | Question-driven analysis scope and summaries |
+| `app.py` | Streamlit dashboard and page logic |
+| `dashboard_forecasts.csv` | Precomputed dashboard forecasts |
+| `export_m5_prices.py` | Historical price export |
+| `inventory_bridge.py` | Inventory input and fallback handling |
+| `inventory_engine.py` | Inventory planning calculations |
+| `precompute_v4_inventory.py` | Offline v4 inventory policy precomputation |
+| `rag_backend.py` | Date-safe retrieval and v4 activation |
+| `rag_common.py` | Shared RAG notebook and agent utilities |
+| `requirements.txt` | Python dependencies |
+| `v4_policy_bridge.py` | Adapter for v4 ordering policy |
+| `v4_verify.py` | V4 readiness smoke test |
+
+### .streamlit
+
+| File | Contents |
+|---|---|
+| `config.toml` | Streamlit configuration |
+
+### Assets/Teams
+
+| File | Contents |
+|---|---|
+| `Galvin Headshot.jpeg` | Team member headshot |
+| `Galvin QR code.jpeg` | Team member QR code image |
+| `Keta Headshot.png` | Team member headshot |
+| `Keta_QR code.jpeg` | Team member QR code image |
+| `Mengxi Headshot.jpeg` | Team member headshot |
+| `Mengxi QR code.jpeg` | Team member QR code image |
+| `Mengyi Headshot.jpeg` | Team member headshot |
+| `Mengyi QR Code.jpeg` | Team member QR code image |
+| `Tyler Headshot.jpeg` | Team member headshot |
+| `Tyler QR Code.png` | Team member QR code image |
+
+### Assets
+
+| File | Contents |
+|---|---|
+| `UIC_logo.png` | University logo |
+
+### Components
+
+| File | Contents |
+|---|---|
+| `dashboard_theme.py` | Visual styling |
+| `footer.py` | Reusable dashboard footer |
+| `model_summary.py` | Model selection and results overview |
+| `overview_intro.py` | Executive overview navigation guide |
+
+### Docs
+
+| File | Contents |
+|---|---|
+| `Walmart_M5_Research_Paper.docx` | Word copy of research paper |
+
+### M5/datasets
+
+| File | Contents |
+|---|---|
+| `calendar.csv` | M5 calendar and events |
+| `sales_train_evaluation.csv` | Historical sales (Git LFS pointer in this ZIP) |
+| `sales_weather_by_state_day.csv` | Sales joined with state-day weather |
+| `sell_prices.csv` | Historical selling prices (Git LFS pointer in this ZIP) |
+| `weather_by_state_day.csv` | Aggregated state-day weather |
+| `weather_stations_raw.csv` | Raw weather station observations |
+
+### RAG
+
+| File | Contents |
+|---|---|
+| `M5_RAG_1_evidence_library_v4.ipynb` | Evidence library construction |
+| `M5_RAG_2_retrieval_tests_v4.ipynb` | Retrieval testing |
+| `M5_RAG_3_agent_v4.ipynb` | Agent implementation |
+| `M5_RAG_4_evaluation_v4.ipynb` | Agent evaluation |
+| `M5_RAG_5_benchmark_v4.ipynb` | Benchmark experiments |
+| `M5_RAG_6_heldout_benchmark_v4 (1).ipynb` | Held-out benchmark experiments |
+| `RAG README.md` | RAG-specific documentation |
+| `chunks_v2_lightgbm.pkl` | Serialized evidence passages — v2_lightgbm |
+| `chunks_v3.pkl` | Serialized evidence passages — v3 |
+| `chunks_v4.pkl` | Serialized evidence passages — v4 |
+| `index_v2_lightgbm.pkl` | Serialized retrieval index — v2_lightgbm |
+| `index_v3.pkl` | Serialized retrieval index — v3 |
+| `index_v4.pkl` | Serialized retrieval index — v4 |
+| `settings_v4.json` | V4 settings |
+
+### evaluation/RAG
+
+| File | Contents |
+|---|---|
+| `agent_answers_v4.csv` | Agent answers (v4) results/data |
+| `agent_validation_v4.csv` | Agent validation (v4) results/data |
+| `benchmark_agent_v4.csv` | Benchmark agent (v4) results/data |
+| `benchmark_confidence_v4.csv` | Benchmark confidence (v4) results/data |
+| `benchmark_flags_v4.csv` | Benchmark flags (v4) results/data |
+| `benchmark_new_items_v4.csv` | Benchmark new items (v4) results/data |
+| `benchmark_no_answer_v4.csv` | Benchmark no answer (v4) results/data |
+| `benchmark_orders_v4.csv` | Benchmark orders (v4) results/data |
+| `benchmark_retrieval_v4.csv` | Benchmark retrieval (v4) results/data |
+| `benchmark_summary_v4.csv` | Benchmark summary (v4) results/data |
+| `confidence_check_v4.csv` | Confidence check (v4) results/data |
+| `embedding_map_v4 (1).html` | Embedding map (v4) (1) visualization |
+| `library_passages_v4.csv` | Library passages (v4) results/data |
+| `new_item_simulation_v4.csv` | New item simulation (v4) results/data |
+| `order_backtest_v4.csv` | Order backtest (v4) results/data |
+| `question_answers_v4.csv` | Question answers (v4) results/data |
+| `question_validation_v4.csv` | Question validation (v4) results/data |
+| `retrieval_methods_v4.csv` | Retrieval methods (v4) results/data |
+| `retrieval_test_results_v4.csv` | Retrieval test results (v4) results/data |
+| `scenario_orders_v4.csv` | Scenario orders (v4) results/data |
+
+### evaluation
+
+| File | Contents |
+|---|---|
+| `lightgbm_final_test_results.csv` | Final LightGBM test results |
+
+### forecasting
+
+| File | Contents |
+|---|---|
+| `01_M5_Data_Preparation.ipynb` | M5 preparation notebook |
+| `02_Baseline_Forecasting_and_Error_Analysis.ipynb` | Baseline forecasting and error analysis notebook |
+| `03_M5_Statistical_Model_Exploration.ipynb` | Statistical model exploration notebook |
+| `04_M5_LightGBM_Final_Forecasting.ipynb` | Final LightGBM forecasting notebook |
+| `05_M5_Exploratory_Data_Analysis` | Exploratory data analysis file (extensionless) |
+| `dashboard_forecasts_14d_2015_12_31.csv.gz` | Compressed 14-day forecasts |
+| `forecast_cube_lightgbm_50.npz` | Saved LightGBM forecast arrays for 50% sample |
+| `lightgbm_error_by_segment_50.csv` | Segment-level model errors |
+| `m5_prices_asof_2015_12_31.csv.gz` | Compressed historical price snapshot |
+| `series_segments_50.csv` | Demand segment assignments |
+| `v4_inventory_policy_2015_12_31.csv` | Precomputed v4 inventory policy |
+
+### test
+
+| File | Contents |
+|---|---|
+| `test_inventory_engine.py` | Inventory calculation tests |
+| `test_offline_policy.py` | Offline policy tests |
+| `test_precompute_policy.py` | Precomputation and stock override tests |
+| `test_rag_retrieval[1].py` | Offline retrieval selection tests |
+| `test_retrieval.py` | Mocked retrieval integration tests |
+| `test_v4_policy_bridge.py` | V4 policy adapter tests |
+| `test_v4_rag_activation.py` | V4 retrieval activation tests |
+
+**Data availability:** The sales and selling-price CSVs in this ZIP are Git LFS pointer files, not the full datasets. Retrieve the original files using `git lfs pull` in a cloned repository or obtain them from the public M5 competition.
+
+Keep `app.py` at the repository root and preserve relative data paths.
 
 ## 11. Limitations
 
@@ -414,24 +561,6 @@ This needs experiments, such as treating known products as new and comparing gro
 - Add systematic regression tests for stock uploads, overrides, and page combinations.
 - Define a separate estimated sales-value metric using historical selling prices, subject to sponsor and faculty input.
 
-## 13. Team
-
-**University of Illinois Chicago — IDS 560 Capstone, Group 4**
-
-| Name | Personal Email |
-|---|---|
-| Keta Patel | Ketapatel444@gmail.com |
-| Hao (Galvin) Kao | galvin7k@gmail.com |
-| Tyler Yuen | tcyuen2@gmail.com |
-| Mengxi Fan  | chicagoraginafan@gmail.com |
-| Mengyi Wang | carmenwang19@gmail.com |
-
-**Sponsor:** Walmart  
-**Faculty Advisor:** Prof. Fatemeh Sarayloo
-
-Built for the University of Illinois Chicago, IDS 560 Capstone.
-Data from the public [M5 Forecasting competition](https://www.kaggle.com/competitions/m5-forecasting-accuracy).
+Built for the University of Illinois Chicago, IDS 560 Capstone. Data from the public [M5 Forecasting competition](https://www.kaggle.com/competitions/m5-forecasting-accuracy).
 
 *Last updated: December 2026.*
-
-
