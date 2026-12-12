@@ -416,16 +416,22 @@ This needs experiments, such as treating known products as new and comparing gro
 
 ## 13. Team
 
-| Name |
-|---|
-| Keta Patel |
-| Galvin Kao |
-| Tyler Yuen |
-| Fan Mengxi |
-| Mengyi Wang |
+**University of Illinois Chicago — IDS 560 Capstone, Group 4**
 
-**Sponsor:** Walmart  |  **Faculty:** Prof. Fatemeh Sarayloo
+| Name | Personal Email |
+|---|---|
+| Keta Patel | Ketapatel444@gmail.com |
+| Hao (Galvin) Kao | galvin7k@gmail.com |
+| Tyler Yuen | tcyuen2@gmail.com |
+| Fan Mengxi | chicagoraginafan@gmail.com |
+| Mengyi Wang | carmenwang19@gmail.com |
 
-Built for the University of Illinois Chicago, IDS 560 Capstone. Data from the public [M5 Forecasting competition](https://www.kaggle.com/competitions/m5-forecasting-accuracy).
+**Sponsor:** Walmart  
+**Faculty Advisor:** Prof. Fatemeh Sarayloo
 
-*Last updated: November 2026.*
+Built for the University of Illinois Chicago, IDS 560 Capstone.
+Data from the public [M5 Forecasting competition](https://www.kaggle.com/competitions/m5-forecasting-accuracy).
+
+*Last updated: December 2026.*
+
+
