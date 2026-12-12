@@ -13,7 +13,7 @@ Forecasting store-level demand on public Walmart M5 data and explaining the resu
 
 </div>
 
-> **Status:** working academic prototype. Sponsor and faculty feedback are pending.
+> **Status:** Completed academic capstone prototype. Sponsor guidance and feedback are acknowledged in the final paper.
 > **Not a production system.** The project has no access to Walmart's internal stock, supplier, purchasing, or order-management systems. The dashboard does not place orders or determine an operationally optimal ordering policy.
 
 ---
@@ -38,11 +38,15 @@ Forecasting store-level demand on public Walmart M5 data and explaining the resu
 | **Data** | Public M5 Forecasting dataset: 59.2M daily sales observations, 30,490 item–store series, 10 stores, January 2011 to May 2016 |
 | **Forecast model** | LightGBM (Tweedie objective), compared against baselines and intermittent-demand methods |
 | **Headline result** | 7-day WAPE of **71.6%** vs. **74.6%** for a recent-mean baseline on the January to May 2016 holdout |
-| **Explanations** | Date-filtered retrieval over about 7,333 passages from 4,796 public documents, with Gemini writing the explanation |
+| **Explanations** | Date-filtered retrieval over 7,537 passages from 5,000 documents, with hybrid retrieval and reranking |
 | **Live demo** | [ids-560-capstone-group-4-walmart.streamlit.app](https://ids-560-capstone-group-4-walmart.streamlit.app/) |
- | **Research Paper** | Our research paper documents the Walmart M5 capstone project, including demand forecasting, inventory planning, and AI-assisted decision support | 
+| **Research Paper** | Our research paper documents the Walmart M5 capstone project, including demand forecasting, inventory planning, and AI-assisted decision support | 
 
 **[Research paper (Word copy)](Docs/Walmart_M5_Research_Paper.docx)** — the final PDF is submitted separately.
+
+**Held-out agent task success:** 75.0% with validation checks versus 36.1% for a direct LLM (36 cases, two runs per configuration).
+
+**Inventory planning:** 7-day shortage monitoring and 14-day replenishment with error-based safety stock.
 
 ## Contents
 
@@ -74,20 +78,21 @@ The project uses the public Walmart M5 data to study sales behavior, forecast de
 
 ```mermaid
 flowchart TD
-    A["M5 sales, calendar and prices"] --> B["Offline forecast training and evaluation"]
-    B --> C["dashboard_forecasts.csv"]
+    A["M5 sales, calendar and prices"] --> B["Offline training and evaluation"]
+    B --> C["Precomputed LightGBM forecasts"]
     C --> D["Python forecast and inventory calculations"]
     U["User stock input or simulation"] --> D
-    D --> E["KPIs and tables shown in the dashboard"]
-    D --> F["Structured context"]
-    G["Historical documents and M5 evidence cards"] --> H["Date-filtered RAG retrieval"]
-    F --> I["Gemini explanation"]
+    D --> E["7-day monitoring and 14-day replenishment"]
+    D --> F["Structured numerical context"]
+    G["Historical documents and M5 evidence cards"] --> H["Date-filtered hybrid retrieval and reranking"]
+    F --> I["LLM explanation"]
     H --> I
-    I --> J["Manager reviews the result"]
+    I --> V["Automated response checks"]
+    V --> J["Manager review"]
     E --> J
 ```
 
-All numbers shown in the dashboard are calculated in Python. Gemini only explains them, and the retrieved evidence is context, not a substitute for the numerical forecast or inventory calculations.
+Forecast and order quantities are calculated separately from language-model explanations. Retrieved evidence provides context, not proof of causation. The final decision remains with the manager.
 
 ## 3. Data
 
@@ -101,7 +106,7 @@ All numbers shown in the dashboard are calculated in Python. Gemini only explain
 
 The modeling unit is an item–store–day. The original data cover 3,049 items, seven departments, three categories (Foods, Hobbies, Household), and 10 stores in California (4), Texas (3), and Wisconsin (3). The dataset has about 59.2 million daily sales observations, 30,490 item–store series, and 1,941 daily observations per series. These are dataset-level counts, not the number of records loaded into the Streamlit application.
 
-Sales are joined to the calendar by day and to prices by item, store, and Walmart week. The team ran nine integrity checks, removed pre-launch periods before an item's first sale from relevant analysis, and handled incomplete price coverage. The source price table covers about 79% of item–store weeks, and the project does not treat a missing price as a sale price of zero.
+Sales are joined to the calendar by day and to prices by item, store, and Walmart week. The team ran nine integrity checks, retained pre-first-sale zeros in sales history but calculated ADI starting at the first positive sale, and handled incomplete price coverage. The source price table covers about 79% of item–store weeks, and the project does not treat a missing price as a sale price of zero.
 
 ### Sampling strategy
 
@@ -146,7 +151,7 @@ Evaluation is chronological, so training and testing stay in their correct time 
 - **Horizons:** 7, 14, and 28 days.
 - **Unit of comparison:** daily item–store forecasts, using comparable series, forecast dates, and error definitions.
 
-Demand-type classifications were calculated from the training period, not from future observations. A leakage audit confirmed that forecasts did not use future sales as input.
+Demand-type classifications were calculated from the training period, not from future observations. Historical sales features use information available at the forecast origin. However, operational availability of target-date selling prices has not been independently established; chronological separation alone does not eliminate this potential look-ahead risk.
 
 ### Demand segmentation
 
@@ -157,7 +162,7 @@ Demand patterns were classified with the Average Demand Interval (ADI) and the s
 | Family | Methods |
 |---|---|
 | Simple baselines | Zero Naive, Weekly Seasonal Naive, Recent Mean (7-day), and a 28-day Recent Mean control |
-| Intermittent demand | Croston, Syntetos–Boylan Approximation (SBA), Teunter–Syntetos–Babai (TSB) |
+| Intermittent demand | Croston, Syntetos–Boylan Approximation (SBA), Teunter–Syntetos–Babai (TSB), simple exponential smoothing (SES) |
 | Machine learning | LightGBM with a Tweedie objective, suited to nonnegative, zero-heavy sales |
 
 The final LightGBM model uses 28 features in six groups:
@@ -181,7 +186,7 @@ The first LightGBM version under-forecast as total sales grew over time.
 | Quarterly retraining | about −3.1% |
 | Correction from the previous 13 weeks of known errors, by demand type, capped at 0.8 to 1.25× | about −0.3% |
 
-The team set four model-selection checks in advance: improvement on sporadic demand, performance relative to the 28-day control, not harming smooth or erratic demand, and avoiding excessive aggregate bias. The selected LightGBM configuration passed them in the evaluated samples and horizons.
+The team set four model-selection checks in advance: improvement on sporadic demand, performance relative to the 28-day control, not harming smooth or erratic demand, and avoiding excessive aggregate bias. Original LightGBM passed the four checks across the six sample-horizon settings. Optuna reduced validation WAPE by 0.23–0.33 percentage points but increased RMSE and made signed bias more negative in every comparison. It passed the absolute signed-bias limit of 1.0 percentage point in only three of six settings. Original LightGBM was retained before the 2016 holdout; Optuna was not evaluated on that holdout.
 
 ### Metrics
 
@@ -202,9 +207,9 @@ Results use the 50% stratified sample.
 
 | Horizon | LightGBM | Recent Mean (7-day) | Recent Mean (28-day) |
 |---|---|---|---|
-| 7 days | **71.6%** | 74.6% | 73.9% |
-| 14 days | **72.6%** | 75.8% | 74.7% |
-| 28 days | **73.9%** | 77.3% | 75.9% |
+| 7 days | **71.62%** | 74.58% | 73.91% |
+| 14 days | **72.55%** | 75.77% | 74.65% |
+| 28 days | **73.94%** | 77.25% | 75.94% |
 
 At the 7-day horizon, RMSE was 2.040 for LightGBM vs. 2.219 for Recent Mean, and signed bias was −0.7% vs. −1.8%. On the 2015 validation set, the final LightGBM reached about 75.0% 7-day WAPE vs. 77.5% for Recent Mean. These are results on historical holdout sales, not live-order performance.
 
@@ -232,66 +237,82 @@ These figures describe the baseline. They are not a segmented error breakdown of
 
 ### Prediction ranges
 
-The forecasting work also produced daily P10/P90 ranges. On 2016 daily observations the empirical coverage was **77.7%**, slightly below the 80% target. Demand-type-based calibration was proposed because a single pooled range performed unevenly across demand types.
+| Demand group | Pooled coverage | Demand-type coverage |
+|---|---:|---:|
+| Overall | 78.2% | 77.7% |
+| Smooth and erratic | 40.7% | 79.6% |
+| Intermittent and lumpy | 82.2% | 78.0% |
 
-> **Dashboard caution.** `dashboard_forecasts.csv` contains daily `p10` and `p90` columns. Summing daily bounds gives illustrative seven-day scenarios, not a calibrated interval for the seven-day total. Check the range-calibration variant in the file against the saved forecasting notebook before claiming that the deployed bounds use the selected demand-type calibration.
+The nominal daily P10–P90 target is 80%. Demand-type residual calibration provides more balanced subgroup coverage despite slightly lower overall coverage. Daily coverage does not establish cumulative 14-day uncertainty calibration or an inventory service guarantee. Summed daily bounds are illustrative scenarios, not calibrated cumulative intervals.
 
 ## 7. RAG and AI explanations
 
-### Evidence sources
+### V4 evidence library and retrieval
 
-The retrieval index was built from public historical sources:
+The final library contains **7,537 passages from 5,000 documents**: NOAA Storm Events, Federal Reserve Beige Book reports, Walmart SEC filings, SNAP policy documents and dated M5 evidence cards. Passages are roughly 300 words with 40-word overlap. Publication-date eligibility and source-specific recency rules restrict available evidence.
 
-- Federal Reserve Beige Book materials
-- NOAA Storm Events records
-- SNAP-related government information
-- Walmart SEC filings
-- M5-derived historical evidence cards
+TF-IDF and BGE-small embeddings rank eligible passages; reciprocal rank fusion (k = 60) merges rankings. A BGE reranker scores the top 30 candidates, with at most one passage per document and three per document type retained.
 
-The index holds about **7,333 dated passages from 4,796 documents**, embedded with a BGE-small sentence embedding model. Passages carry dates and geographic context, and retrieval filters out documents published after the forecast decision date to reduce future-information leakage.
+| Method | Precision@5 | Recall@10 | Hit@5 | MRR | nDCG@10 |
+|---|---:|---:|---:|---:|---:|
+| Random | .073 | .084 | .303 | .141 | .073 |
+| Keyword | .285 | .333 | .576 | .524 | .363 |
+| Dense | .315 | .391 | .758 | .677 | .424 |
+| Hybrid + category | .352 | .386 | .758 | .644 | .421 |
+| Hybrid + reranker | .376 | .439 | .848 | .813 | .495 |
 
-The deployed app calls `rag_backend.py` to retrieve supporting passages, and Google Gemini writes the readable explanation.
+The 33 development questions use rule-based relevance labels, not independent human judgments. No future-dated passages appeared in the reported comparisons. The deployed no-answer cutoff of 0.015 achieved F1 0.286; abstention remains weak.
 
-### Retrieval test results
+### Agent development evaluation
 
-| Test | Result |
-|---|---|
-| Questions that need a relevant source | 13 of 15 returned the expected kind of evidence |
-| Date-filter leakage checks (16 queries plus 200 random checks) | No future-dated documents appeared |
-| No-answer question (COVID-19 demand in a pre-2020 library) | Still scored 0.68 similarity, overlapping the scores of valid matches |
+Structured forecast lookups and deterministic ordering calculations supply numerical inputs to the language model. Automated checks examine citations, dates, numbers and unsupported claims.
 
-The last result matters. A similarity threshold alone is not a reliable no-answer detector, so the assistant must still separate supported claims from missing evidence.
+| Diagnostic (Nemotron 3.5 Super VL) | Result |
+|---|---:|
+| Structured forecast-data answers | 12/12 correct |
+| Reasons-cited check | 80% passed |
+| Unsupported-claim check | 95% passed |
+| Citation precision | 72.2% |
+| Citation references valid | 100% passed |
+| No-future-source check | 100% passed |
+| Order scenario validation | 10 scenarios |
 
-An early comparison on three test orders found that RAG + LLM cited sources in 84% of its reasons, vs. 0% for an LLM without retrieval. A LangChain variant reached more kinds of evidence but cited less consistently and needed more model calls. These are small-sample experiments, not validated benchmarks and not claims about the current Gemini deployment.
+These diagnostics have different denominators and do not establish general answer accuracy. Valid citation references do not guarantee evidentiary support.
 
-### RAG agent development (separate from the deployed dashboard)
+### Held-out end-to-end benchmark
 
-Tyler's `M5_RAG_agent_v2_lightgbm.ipynb` explores a more detailed workflow that combines LightGBM forecasts, inventory decision rules, and historical evidence. It includes:
+36 new 2016 cases, repeated twice per configuration using Claude Haiku 5.5:
 
-- LightGBM forecast loading, with a Recent Mean fallback when a forecast is missing
-- An illustrative order-up-to calculation using forecast demand, lead time, review period, and safety stock, with review flags for potentially misleading zero-sales periods
-- Date-aware retrieval with metadata filtering and controls over retrieved passages
-- Four explanation approaches for comparison: a fixed template, RAG + LLM, a LangChain agent, and an LLM without RAG
-- Evaluation checks for citation use, unsupported claims, future-information leakage, preservation of order quantities, and response cost and latency
+| Configuration | Correct / 72 | Task success | Mean runtime |
+|---|---:|---:|---:|
+| Direct LLM | 26 | 36.1% | 3.9 s |
+| Basic RAG | 37 | 51.4% | 6.2 s |
+| Agent | 51 | 70.8% | 9.8 s |
+| Agent + validation | 54 | 75.0% | 10.5 s |
 
-The notebook's ordering rule differs from the dashboard's simpler seven-day demand-gap calculation, and the notebook should be reviewed before any integration. The saved notebook is labeled `v2_lightgbm`. An updated v3 and replacement index files have been mentioned but are not confirmed as integrated or validated in the deployed app.
+The comparison evaluates complete configurations rather than isolating individual checks. Missing-store/date handling was added after a partial benchmark run; validation retries did not change task outcomes. Cases use synthetic wording and lack independent review. The benchmark model differs from the Gemini integration documented for the dashboard.
+
+### Supplemental evaluations
+
+New-item forecasting progressively broadens comparable peer groups and incorporates emerging own-sales history. In a separate 2,724-forecast benchmark, WAPE was 61.3% versus 119.3% for category average and 100% for predicting zero. Confidence grades and zero-sales flags are review heuristics: large-miss detection AUC was 0.585 and zero-sales warning F1 was 0.580. Neither establishes verified stockout diagnoses.
+
+V4 notebooks, serialized indexes and evaluation outputs are documented in Section 10. Earlier indexes are retained as historical artifacts.
 
 ## 8. Dashboard
 
 **Live app:** https://ids-560-capstone-group-4-walmart.streamlit.app/
 
-The Streamlit interface reads precomputed LightGBM results from `dashboard_forecasts.csv` and has four pages. It is a decision-support demonstration, not an inventory management system.
-
-| Page | What it does |
+| Page | Purpose |
 |---|---|
-| **Executive Overview** | Forecast overview for a selected store, inventory KPIs, adjustable assumed costs and lead time, store comparisons, and a priority list (5, 10, 20, or 50 rows) with illustrative ordering costs |
-| **Demand Forecasting** | Department-level summary table and chart, then department and product selection with item KPIs, daily point forecasts, P10/P90 displays, and evaluation details |
-| **Inventory Planning** | Prioritized action list, simulated order list, product or department selection with a stock override, inventory KPIs, product stock trajectories, a multi-product stock runway, and potential-shortage views |
-| **AI Assistant** | Automatic or manual analysis scope, forecast and inventory context, comparisons at product, department, store, and all-store level, historical RAG retrieval, and Gemini explanations |
+| Executive Overview | Store-level KPIs, potential shortages and prioritized products |
+| Demand Forecasting | Department and product forecasts, daily uncertainty, 7- and 14-day views |
+| Inventory Planning | Shortage monitoring, replenishment, stock overrides and manager review |
+| Model Insights | Forecast methodology, performance, demand patterns and AI evaluation |
+| AI Assistant | Structured forecast and inventory lookups, historical evidence and explanations |
 
 ### Inventory input
 
-The sidebar supports **Simulated inventory** and **Uploaded inventory**. The uploaded CSV format is:
+The dashboard supports simulated and uploaded inventory. Uploaded CSV format:
 
 ```csv
 store_id,item_id,on_hand
@@ -300,31 +321,28 @@ CA_1,FOODS_1_002,0
 TX_1,HOUSEHOLD_1_001,12
 ```
 
-If an item–store pair is missing from the file, or its `on_hand` value is blank, the user can choose a simulated fallback or assume 0 units. An explicit zero stays zero. Missing inventory is not confirmed zero inventory, so assuming zero is a demonstration scenario, not a verified stock reading.
-
-### What the calculations mean
-
-For each item–store series, the dashboard compares 7-day predicted units with starting stock:
+Missing inventory is not confirmed zero stock. The prototype separates 7-day shortage monitoring from 14-day replenishment planning. The illustrative protection period combines seven days of supplier lead time and seven days of review interval.
 
 ```text
-illustrative_positive_gap   = max(0, predicted_7_day_units - starting_stock)
-illustrative_units_to_cover = ceil(illustrative_positive_gap)
-estimated_order_cost        = illustrative_units_to_cover × assumed_unit_cost
+target_stock = forecast_14_day_demand + safety_stock
+suggested_order = ceil(max(0, target_stock - starting_inventory))
 ```
 
-The dashboard also shows estimated runoff and stockout timing assuming no new replenishment. These are scenario calculations, not verified order quantities or observed stockouts. The sum of positive item-level gaps is not total forecast demand minus total starting stock, because excess stock for one item cannot cover another item's shortage.
+Safety stock is estimated from forecast errors. New-item, possible-stockout and possibly-discontinued flags may hold orders for review. A held order displays zero units alongside the conditional quantity if cleared. Confidence and approval status are distinct. Managers can accept, reject or modify recommendations.
 
-The default assumed unit cost is **$5** and users can change it. M5 provides historical selling prices, not Walmart's procurement costs, so estimated order expense uses an assumption.
+### Inventory-policy sensitivity
 
-### Example questions
+14,360 sampled non-held scenarios, assuming zero on-hand stock:
 
-- Which stores have the largest predicted inventory shortages over the next seven days?
-- Which departments have the highest predicted inventory gaps across all stores?
-- What is the forecast and starting stock for this selected product?
-- What historical evidence could help explain Foods demand in Wisconsin?
-- Compare the predicted inventory shortages between WI_3 and CA_4 over the next 7 days.
+| Policy | Order coverage | Unit fill proxy | Leftover-days proxy |
+|---|---:|---:|---:|
+| Last 14 days (naive) | 56.3% | 83.5% | 2.39 |
+| Forecast only | 65.6% | 86.7% | 2.24 |
+| Error buffer, 90% target | 94.8% | 97.7% | 8.42 |
+| Error buffer, 95% target | 97.3% | 98.8% | 10.95 |
+| Error buffer, 98% target | 98.6% | 99.4% | 13.67 |
 
-For the first two examples, the team manually checked that Gemini's rankings matched the Python-generated tables. That is limited UI verification, not full system validation. The Automatic scope selector uses rules based on question wording, and it is not an independently validated semantic planner.
+Higher coverage requires larger buffers. These are simulated outcomes against recorded sales, not actual Walmart service levels, observed stockout reductions or economically optimal service targets. The application does not place orders.
 
 ## 9. Getting started
 
@@ -519,47 +537,27 @@ Keep `app.py` at the repository root and preserve relative data paths.
 
 ## 11. Limitations
 
-- **Historical, limited scope.** M5 covers 2011 to 2016. The live UI shows a historical January 2016 case on the 15,245-series sample, not current Walmart demand.
-- **Sales are not unconstrained demand.** Out-of-stock periods and missed sales cannot be observed directly.
-- **No verified inventory or purchasing inputs.** Stock, replenishment timing, procurement costs, and order constraints are user-provided or assumed, so order suggestions are illustrative.
-- **Cost is not selling price.** The adjustable $5 unit cost is not Walmart's procurement cost, and M5 selling prices cannot simply replace it.
-- **Imperfect forecasts and uncertainty.** Daily WAPE stays high for sparse series, and historical P10/P90 coverage fell below the 80% target. Summing daily bounds does not give a calibrated 7-day interval.
-- **RAG and LLM limits.** A high similarity score does not guarantee useful evidence. Retrieval can miss relevant context, and Gemini can overstate or misread statistics. Original sources and the Python tables take priority.
-- **No production integration.** There is no live database connection, validated stockout record, warehouse synchronization, production forecasting endpoint, or autonomous ordering.
-- **Not fully regression-tested.** Selected cross-store and department questions worked in manual testing, but stock-upload scenarios, overrides, page combinations, and explanation claims still need systematic verification.
-
-> **How to read the evidence.** Offline model-evaluation results, manually checked dashboard examples, and proposed future work are different kinds of evidence. They should not be presented as independently validated results for the current system.
+- Historical scope: M5 covers 2011–2016, not current Walmart demand.
+- Recorded sales cannot distinguish low demand from unobserved stockouts.
+- Operational availability of target-date selling prices is unverified.
+- Nested samples and overlapping rolling windows are not independent replications.
+- Daily P10–P90 coverage does not establish cumulative 14-day coverage.
+- Actual stock, replenishment receipts, supplier lead times and economic costs are unavailable. Simulated coverage and leftover days do not establish real service levels or savings.
+- Retrieval relevance and citation checks are partly rule-based; citation precision and abstention remain imperfect.
+- Held-out cases use synthetic wording and one shared model; missing-data handling was revised after a partial run.
+- The dashboard is an academic prototype without live operational integration, an independent planner study or a production audit.
 
 ## 12. Roadmap
 
-All items below are proposed. None has been validated or deployed.
+- Evaluate sensitivity to time-available selling prices and calibrate cumulative 14-day demand uncertainty.
+- Independently review retrieval relevance, citation faithfulness and answer correctness; improve no-evidence rejection.
+- Incorporate observed stock balances, replenishment receipts, supplier lead times and economic costs.
+- Conduct planner-oriented evaluation of decision quality and usability.
+- Expand regression testing and explore more capable cloud hosting.
 
-### Better retrieval
+## Acknowledgments
 
-Retrieving the top K similar passages does not guarantee relevance. Options to test:
-
-- **Metadata filtering** by publication date, state, document type, and other attributes before ranking.
-- **Similarity thresholds**, while recognizing that relevant and irrelevant passages can have overlapping scores.
-- **Reranking** retrieved candidates with a second relevance check.
-- **Retrieval evaluation** across supported answers, irrelevant passages, no-answer questions, and citation quality.
-
-Because the COVID-19 no-answer test returned a plausible score, a threshold should not be the only safeguard.
-
-### New-product (cold-start) forecasting
-
-The current model relies on an item's sales history, which is a problem for products with little or no recorded demand. A possible approach:
-
-1. Group comparable products by category, price range, and region, and use their demand patterns as an initial estimate.
-2. Shift gradually toward product-specific history as the new item collects sales.
-3. Broaden the matching criteria step by step (for example, from department and price band to the full category) when few matches exist.
-
-This needs experiments, such as treating known products as new and comparing grouping strategies in historical simulations.
-
-### Other next steps
-
-- Review and, if appropriate, integrate the RAG agent notebook and its evaluation.
-- Add systematic regression tests for stock uploads, overrides, and page combinations.
-- Define a separate estimated sales-value metric using historical selling prices, subject to sponsor and faculty input.
+We thank our project sponsor, Anjali Garg, for her guidance and feedback; our faculty advisor, Prof. Fatemeh Sarayloo; and the Department of Information and Decision Sciences at the University of Illinois Chicago for their support.
 
 Built for the University of Illinois Chicago, IDS 560 Capstone. Data from the public [M5 Forecasting competition](https://www.kaggle.com/competitions/m5-forecasting-accuracy).
 
